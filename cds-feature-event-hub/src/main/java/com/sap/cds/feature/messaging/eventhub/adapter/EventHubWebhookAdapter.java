@@ -10,6 +10,7 @@ import org.apache.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sap.cds.feature.messaging.eventhub.service.EventHubMessagingService;
 import com.sap.cds.feature.messaging.eventhub.utils.EventHubBindingUtils;
 import com.sap.cds.services.ErrorStatuses;
@@ -32,6 +33,7 @@ public class EventHubWebhookAdapter extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger logger = LoggerFactory.getLogger(EventHubWebhookAdapter.class);
+	private static final ObjectMapper JSON = new ObjectMapper();
 	private static final String UNEXPECTED_ERROR_OCCURRED_MESSAGE = "An unexpected error occurred during servlet processing";
 
 	private final CdsRuntime runtime;
@@ -99,7 +101,10 @@ public class EventHubWebhookAdapter extends HttpServlet {
 	}
 
 	private void writeErrorResponse(HttpServletRequest req, HttpServletResponse resp, int httpStatus, String message) throws IOException {
-		String responseContent = "{\"error\":{\"code\":\"" + httpStatus + "\",\"message\":\"" + message + "\"}}";
+		// do not disclose internal details of server errors to the caller
+		String safeMessage = httpStatus >= 500 ? new ErrorStatusException(ErrorStatuses.SERVER_ERROR).getMessage() : message;
+		String responseContent = JSON.writeValueAsString(
+			Map.of("error", Map.of("code", String.valueOf(httpStatus), "message", safeMessage == null ? "" : safeMessage)));
 		resp.setStatus(httpStatus);
 		resp.setContentType("application/json");
 		resp.getWriter().println(responseContent);
