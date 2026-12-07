@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 
 import com.sap.cds.feature.messaging.eventhub.service.EventHubMessagingService;
 import com.sap.cds.feature.messaging.eventhub.utils.EventHubBindingUtils;
+import com.sap.cds.feature.messaging.eventhub.utils.EventHubErrorStatuses;
 import com.sap.cds.services.ErrorStatuses;
 import com.sap.cds.services.ServiceException;
 import com.sap.cds.services.messaging.MessagingService;
@@ -32,6 +33,8 @@ public class EventHubWebhookAdapter extends HttpServlet {
 
 	private static final long serialVersionUID = 1L;
 	private static final Logger logger = LoggerFactory.getLogger(EventHubWebhookAdapter.class);
+	// Event Hub limits large payloads to 50 MB
+	static final int MAX_BODY_SIZE = 50 * 1024 * 1024;
 	private static final String UNEXPECTED_ERROR_OCCURRED_MESSAGE = "An unexpected error occurred during servlet processing";
 
 	private final CdsRuntime runtime;
@@ -105,7 +108,7 @@ public class EventHubWebhookAdapter extends HttpServlet {
 		resp.getWriter().println(responseContent);
 	}
 
-	private static class Message implements MessageAccess {
+	static class Message implements MessageAccess {
 
 		private final String id;
 		private final String topic;
@@ -134,8 +137,16 @@ public class EventHubWebhookAdapter extends HttpServlet {
 			});
 
 			logger.debug("Received Event Hub webhook request with type '{}' with ID '{}'", topic, id);
+			if (req.getContentLengthLong() > MAX_BODY_SIZE) {
+				throw new ErrorStatusException(EventHubErrorStatuses.EVENT_HUB_WEBHOOK_PAYLOAD_TOO_LARGE);
+			}
 			try {
-				String message = new String(req.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+				// reading one byte more than allowed detects oversized bodies without Content-Length (chunked)
+				byte[] body = req.getInputStream().readNBytes(MAX_BODY_SIZE + 1);
+				if (body.length > MAX_BODY_SIZE) {
+					throw new ErrorStatusException(EventHubErrorStatuses.EVENT_HUB_WEBHOOK_PAYLOAD_TOO_LARGE);
+				}
+				String message = new String(body, StandardCharsets.UTF_8);
 				Map<String, Object> map = CloudEventUtils.toMap(message);
 				if (map == null) {
 					this.dataMap = new HashMap<>(Map.of("message", message));
