@@ -43,18 +43,18 @@ class PublishedEventsProcessorITest {
 		messagingServiceConfig.setKind("event-hub");
 		messagingServiceConfig.getOutbox().setEnabled(false);
 		properties.getMessaging().getServices().put("eb-mt-tests-eb", messagingServiceConfig);
-		// both consumed events are annotated with `@OrdId`, matching the output of `cds compile --to json`
+		// both consumed events are annotated with `@ORD.Extensions.eventResource.ordId`, matching the output of `cds compile --to json`
 		String csn = """
 				{
 				  "definitions": {
 				    "testEvent": {
 				      "kind": "event",
-				      "@OrdId": "sap.demo:eventResource:TestEvents:v1",
+				      "@ORD.Extensions.eventResource.ordId": "sap.demo:eventResource:TestEvents:v1",
 				      "elements": {}
 				    },
 				    "com.sap.cds.ord.test-event": {
 				      "kind": "event",
-				      "@OrdId": "sap.demo:eventResource:TestEvents:v1",
+				      "@ORD.Extensions.eventResource.ordId": "sap.demo:eventResource:TestEvents:v1",
 				      "elements": {}
 				    }
 				  }

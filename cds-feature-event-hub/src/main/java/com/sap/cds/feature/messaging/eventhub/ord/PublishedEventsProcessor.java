@@ -38,7 +38,7 @@ import com.sap.cloud.environment.servicebinding.api.ServiceBinding;
 public class PublishedEventsProcessor implements CdsOrdNodeProcessor {
 	private static final String INTEGRATION_DEPENDENCIES_KEY = "integrationDependencies";
 	// CDS annotation (without leading '@') used to declare the ORD event resource a consumed event belongs to
-	private static final String ORD_ID_ANNOTATION = "OrdId";
+	private static final String ORD_ID_ANNOTATION = "ORD.Extensions.eventResource.ordId";
 
 	private static final Logger logger = LoggerFactory.getLogger(PublishedEventsProcessor.class);
 
@@ -131,12 +131,12 @@ public class PublishedEventsProcessor implements CdsOrdNodeProcessor {
 		//     - mandatory: false
 		aspectObject.put("mandatory", false);
 
-		//     - eventResources: (array), one entry per distinct @OrdId value found among consumed events
+		//     - eventResources: (array), one entry per distinct @ORD.Extensions.eventResource.ordId value found among consumed events
 		ArrayNode eventResourcesArray = JsonNodeFactory.instance.arrayNode();
 		aspectObject.putIfAbsent("eventResources", eventResourcesArray);
 		ordIdToEvents.forEach((eventResourceOrdId, eventTypes) -> {
 			ObjectNode eventResourceObject = JsonNodeFactory.instance.objectNode();
-			//       - ordId: value of the `@OrdId` annotation on the consumed event(s)
+			//       - ordId: value of the `@ORD.Extensions.eventResource.ordId` annotation on the consumed event(s)
 			eventResourceObject.put("ordId", eventResourceOrdId);
 			//       - subset: (array)
 			ArrayNode subsetArray = JsonNodeFactory.instance.arrayNode();
@@ -210,8 +210,8 @@ public class PublishedEventsProcessor implements CdsOrdNodeProcessor {
 	}
 
 	/**
-	 * Determine the consumed events that are annotated with `@OrdId` in the CDS model
-	 * and group them by their `@OrdId` value.
+	 * Determine the consumed events that are annotated with `@ORD.Extensions.eventResource.ordId` in the CDS model
+	 * and group them by that annotation's value.
 	 */
 	@VisibleForTesting
 	Map<String, List<String>> getOrdAnnotatedConsumedEvents() {

@@ -37,13 +37,13 @@ class PublishedEventsProcessorTest {
 	private final String PACKAGE_ORD_ID = "a:b:c";
 	private final String PACKAGE_VERSION = "1.0.0";
 	private static final String TEST_EVENT_ORD_ID = "sap.demo:eventResource:TestEvents:v1";
-	// minimal, hand-crafted CSN with an `@OrdId`-annotated event; matches the output of `cds compile --to json`
+	// minimal, hand-crafted CSN with an `@ORD.Extensions.eventResource.ordId`-annotated event; matches the output of `cds compile --to json`
 	private static final String CSN = """
 			{
 			  "definitions": {
 			    "testEvent": {
 			      "kind": "event",
-			      "@OrdId": "%s",
+			      "@ORD.Extensions.eventResource.ordId": "%s",
 			      "elements": {}
 			    }
 			  }
